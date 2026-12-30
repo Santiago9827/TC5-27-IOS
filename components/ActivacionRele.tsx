@@ -1,4 +1,5 @@
 // screens/Relays/ActivacionReleScreen.tsx
+//Cambio
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons'; // si prefieres, deja: 'react-native-vector-icons/Ionicons'
