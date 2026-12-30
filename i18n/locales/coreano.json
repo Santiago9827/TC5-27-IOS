@@ -70,7 +70,7 @@
         "alert_aceptar": "확인",
         "Mas_Alarma_portal": "포털 알람 더보기",
         "confirmStopSharingTc5": "건물 접근 권한과 TC5 알림을 삭제하시겠습니까?",
-        "portalAlarm": "入口網站警報",
+        "portalAlarm": "포털 알람",
         "portal": "포털",
         "noActiveAlarms": "활성 알람이 없습니다",
         "removeTc5Access": "TC5 접근 제거",
@@ -129,7 +129,7 @@
     },
     "HomeScreen": {
         "cti": "CTI",
-        "control": "Control",
+        "control": "control",
         "Home": "홈"
     },
     "CustomHeader": {

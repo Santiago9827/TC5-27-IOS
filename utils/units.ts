@@ -16,6 +16,7 @@ export const UnitEnum = {
     EN_GT_UNID_METRO: 13,
     EN_GT_UNID_PULGADA: 14,
     EN_GT_UNID_PIE: 15,
+    EN_GT_UNID_KMH: 16,
 } as const;
 
 export type UnitKey = keyof typeof UnitEnum;
@@ -54,6 +55,8 @@ export const getUnitString = (unitNumber: number): string => {
             return '"';
         case UnitEnum.EN_GT_UNID_PIE:
             return "ft";
+        case UnitEnum.EN_GT_UNID_KMH:
+            return "km/h";
         default:
             return "";
     }

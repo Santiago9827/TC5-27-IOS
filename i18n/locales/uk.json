@@ -129,7 +129,7 @@
     },
     "HomeScreen": {
         "cti": "CTI",
-        "estado": "Стан реле",
+        "estado": "cтан реле",
         "Home": "Головна"
     },
     "CustomHeader": {

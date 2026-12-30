@@ -105,10 +105,12 @@ export default function AlarmList() {
 
     const openStopModal = () => setStopVisible(true);
     const [pendingStopOpen, setPendingStopOpen] = useState(false);
+    const [pendingSoundToggle, setPendingSoundToggle] = useState(false);
 
     const showSoundSilencedIcon = true; // forzado por ahora
     const [soundSilenced, setSoundSilenced] = useState(false);
     const [soundSilenceLoading, setSoundSilenceLoading] = useState(false);
+    const [dataloggerVisible, setDataloggerVisible] = useState(false);
 
     const handleToggleSoundNotifications = async () => {
         const nextSilence = !soundSilenced;
@@ -151,6 +153,10 @@ export default function AlarmList() {
         // 2) cerramos el menú
         setMenuVisible(false);
     };
+    const requestToggleSound = () => {
+        setPendingSoundToggle(true);
+        setMenuVisible(false);
+    };
 
     useEffect(() => {
         // Solo cuando el menú ya NO está visible y teníamos la acción pendiente
@@ -164,6 +170,19 @@ export default function AlarmList() {
             return () => clearTimeout(id);
         }
     }, [menuVisible, pendingStopOpen]);
+
+    useEffect(() => {
+        if (!menuVisible && pendingSoundToggle) {
+            const delay = Platform.OS === "ios" ? 450 : 0;
+
+            const id = setTimeout(() => {
+                setPendingSoundToggle(false);
+                void handleToggleSoundNotifications();
+            }, delay);
+
+            return () => clearTimeout(id);
+        }
+    }, [menuVisible, pendingSoundToggle]);
 
 
 
@@ -312,12 +331,10 @@ export default function AlarmList() {
     const needsUpdate = sw >= 0 && sw < 135;
 
     //  Paleta para las tarjetas
-    const PALETTE = {
-        green1: '#63C723', green2: '#34d399', // OK (armada y sin alarma)
-        red1: '#FF0000', red2: '#c81e1e', // dc2626
-        // gray1: '#8a9bb9', gray2: '#6f83a5', // desarmada / “gris” de tu UI
-        gray1: '#9AA6BF',  // más claro que el tuyo
-        gray2: '#364152',  // más oscuro que el tuyo
+        const PALETTE = {
+        green1: '#059669', green2: '#065F46',
+        red1: '#EF4444', red2: '#B91C1C',
+        gray1: '#6C7B8F', gray2: '#546173',
     } as const;
 
     type GradientTuple = readonly [string, string];
@@ -333,13 +350,10 @@ export default function AlarmList() {
 
     //  Paleta para las header
 
-    const PALETTEHEADER = {
-        green1: '#22C55E', // green-500
-        green2: '#166534', // green-800
-        red1: '#FF0000', red2: '#c81e1e', // dc2626
-        // gray1: '#8a9bb9', gray2: '#6f83a5', // desarmada / “gris” de tu UI
-        gray1: '#9AA6BF',  // más claro que el tuyo
-        gray2: '#364152',  // más oscuro que el tuyo
+       const PALETTEHEADER = {
+        green1: '#059669', green2: '#065F46',
+        red1: '#C81E1E', red2: '#EF4444',
+        gray1: '#6C7B8F', gray2: '#546173',
     } as const;
     type HeaderStops = readonly [string, string];
 
@@ -1147,7 +1161,7 @@ export default function AlarmList() {
                 renderItem={({ item }) => renderAlarmItem({ item })}
                 renderSectionHeader={renderSectionHeader}
                 stickySectionHeadersEnabled={false}
-                contentContainerStyle={{ paddingBottom: 100 }}
+                contentContainerStyle={{ paddingTop: 14, paddingBottom: 100 }}
                 extraData={alarms}
             />
 
@@ -1198,6 +1212,10 @@ export default function AlarmList() {
 
     //! FUNCIÓN MEJORADA: Sin optimistic update, leer estado real primero
     const handleAlarmToggle = async (alarm: ParamTC) => {
+        if (alarm.datalogger === true) {
+            setDataloggerVisible(true);
+            return;
+        }
         const id = alarm.idAlarm;
         const vaADeshabilitar = alarm.armado;
 
@@ -1330,11 +1348,17 @@ export default function AlarmList() {
                     ]}
                 >
                     <View style={styles.alarmRow}>
-                        <EstadoAlarmaCircle
-                            armado={item.armado}
-                            disparado={item.disparado}
-                            raised={item.raised}
-                        />
+                        {item.datalogger === true ? (
+                            <View style={styles.dataloggerBadge}>
+                                <Text style={styles.dataloggerText}>DL</Text>
+                            </View>
+                        ) : (
+                            <EstadoAlarmaCircle
+                                armado={item.armado}
+                                disparado={item.disparado}
+                                raised={item.raised}
+                            />
+                        )}
 
                         <View style={styles.iconAndText}>
                             <Text style={[styles.alarmText, { color: '#F4F5F7' }]}>
@@ -1394,80 +1418,42 @@ export default function AlarmList() {
                     android_ripple={{ color: "rgba(0,0,0,0.06)" }}
                     style={({ pressed }) => [styles.topAlarmCard, pressed && { opacity: 0.92 }]}
                 >
-                    {/*  Título dentro de la card */}
-                    <View style={styles.portalTitleInsideWrap}>
-                        <Text style={styles.portalTitleInsideText}>{t("DeviceDetailsScreen.portalAlarm")}</Text>
-                        {/* <View style={styles.portalTitleInsideDivider} /> */}
-                    </View>
-
-                    {/*  Barra roja más abajo */}
-                    <LinearGradient
-                        colors={["#dc2626", "#ef4444"]}
+                                       <LinearGradient
+                        colors={["#EF4444", "#B91C1C"]}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 0 }}
-                        style={styles.topAlarmBarInside}
+                        style={styles.portalHeader}
                     >
-                        <View style={styles.topAlarmBarLeft}>
-                            <MaterialCommunityIcons name="bell-ring-outline" size={18} color="#fff" />
-                            <Text style={styles.topAlarmBarTitle}>{title}</Text>
+                        <View style={styles.portalIcon}>
+                            <MaterialCommunityIcons name="bell-ring-outline" size={20} color="#fff" />
                         </View>
-                        <View style={styles.topAlarmBarMac}>
-                            <Ionicons name="hardware-chip-outline" size={14} color="#fff" />
-                            <Text style={styles.topAlarmBarMacText} numberOfLines={1}>{chipText}</Text>
+
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.portalLabel}>{t("DeviceDetailsScreen.portalAlarm")}</Text>
+                            <Text style={styles.portalTitle} numberOfLines={1}>{title}</Text>
+                        </View>
+
+                        <View style={styles.portalChip}>
+                            <Ionicons name="hardware-chip-outline" size={13} color="#fff" />
+                            <Text style={styles.portalChipText}>{chipText}</Text>
                         </View>
                     </LinearGradient>
 
-                    <View style={styles.topAlarmBody}>
-                        {/* fila 1: ubicación + fecha/hora */}
-                        <View style={styles.topAlarmBodyRow}>
-                            {!!locationText && (
-                                <Text style={styles.topAlarmLocation} numberOfLines={1}>
-                                    {locationText}
-                                </Text>
-                            )}
-
-                            <View style={styles.topAlarmDateTimeRow}>
-                                <Text style={styles.topAlarmDateTime}>{dateText}</Text>
-                                <Text style={styles.topAlarmDateTime}> • </Text>
-                                <Text style={styles.topAlarmDateTime}>{timeText}</Text>
-                            </View>
+                    <View style={styles.portalBody}>
+                        <Text style={styles.portalDetail} numberOfLines={1}>{detailText}</Text>
+                        <View style={styles.portalMetaRow}>
+                            <Text style={[styles.portalMeta, { flex: 1 }]} numberOfLines={1}>{locationText}</Text>
+                            <Text style={styles.portalMeta}>{dateText} • {timeText}</Text>
                         </View>
-
-                        {/* fila 2: alarmText (detalle) */}
-                        <Text style={styles.topAlarmStatus} numberOfLines={1}>
-                            {detailText}
-                        </Text>
                     </View>
-                    {/* <View style={styles.topAlarmChipRow}>
-                        <View style={styles.topAlarmChip}>
-                            <Ionicons name="hardware-chip-outline" size={14} color="#111827" />
-                            <Text style={styles.topAlarmChipText}>{chipText}</Text>
-                        </View>
-                    </View> */}
 
-                    <View style={styles.topAlarmDivider} />
-
-                    {/* ✅ Link plano (sin caja) */}
                     {hayMasDeUna && (
                         <Pressable
-                            onPress={onPressAll} // (puede ser el mismo que la card, no pasa nada)
-                            hitSlop={10}
-                            style={({ pressed }) => [styles.topAlarmLinkPlainRow, pressed && { opacity: 0.65 }]}
+                            onPress={onPressAll}
+                            style={({ pressed }) => [styles.portalLink, pressed && { opacity: 0.65 }]}
                         >
-                            <View style={styles.plusCircle}>
-                                <MaterialCommunityIcons name="plus" size={16} color="#DC2626" />
-                            </View>
-
-                            <Text style={styles.topAlarmLinkPlainText} numberOfLines={1}>
-                                {t("DeviceDetailsScreen.Mas_Alarma_portal")}
-                            </Text>
-
-                            <Ionicons
-                                name="chevron-forward"
-                                size={16}
-                                color="#DC2626"
-                                style={{ marginLeft: "auto" }}
-                            />
+                            <Text style={styles.portalLinkText}>{t("DeviceDetailsScreen.Mas_Alarma_portal")}</Text>
+                            <Ionicons name="chevron-forward" size={18} color="#DC2626" />
                         </Pressable>
                     )}
                 </Pressable>
@@ -1593,14 +1579,16 @@ export default function AlarmList() {
                 </View>
 
                 {soundSilenced && (
-                    <View style={styles.soundSilencedBadge}>
+                    <View pointerEvents="none" style={styles.soundSilencedBadge}>
                         <Text style={styles.soundSilencedText}>
                             {t("DeviceDetailsScreen.soundBadge")}
-                        </Text>                    
-                            <MaterialCommunityIcons
-                            name="volume-off"
-                            size={14}
+                        </Text>
+
+                        <Feather
+                            name="volume-x"
+                            size={13}
                             color="#92400E"
+                            style={styles.soundSilencedIcon}
                         />
                     </View>
                 )}
@@ -1668,7 +1656,7 @@ export default function AlarmList() {
                 }}
                 analogIds={analogIdsWithValue}
                 onStopSharingTc5={requestStopSharing}
-                onToggleSoundNotifications={handleToggleSoundNotifications}
+                onToggleSoundNotifications={requestToggleSound}
                 soundSilenced={soundSilenced}
 
             />
@@ -1812,7 +1800,41 @@ export default function AlarmList() {
                     </Pressable>
                 </Pressable>
             </Modal>
+            {/* Modal informativo Datalogger */}
+            <Modal
+                visible={dataloggerVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setDataloggerVisible(false)}
+            >
+                <Pressable
+                    style={styles.confirmOverlay}
+                    onPress={() => setDataloggerVisible(false)}
+                >
+                    <Pressable
+                        style={styles.confirmCard}
+                        onPress={() => { }}
+                    >
+                        <Text style={styles.confirmMessage}>
+                            El datalogger no tiene opcion de armar/desarmar.
+                        </Text>
 
+                        <View style={styles.confirmActions}>
+                            <Pressable
+                                style={[
+                                    styles.confirmBtn,
+                                    styles.confirmBtnPrimary
+                                ]}
+                                onPress={() => setDataloggerVisible(false)}
+                            >
+                                <Text style={styles.confirmBtnPrimaryText}>
+                                    Aceptar
+                                </Text>
+                            </Pressable>
+                        </View>
+                    </Pressable>
+                </Pressable>
+            </Modal>
 
         </View>
 
@@ -1847,36 +1869,32 @@ const styles = StyleSheet.create({
         backgroundColor: '#ddd',
         marginTop: 4,
     },
-    alarmContainer: {
+       alarmContainer: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         marginHorizontal: 16,
-        marginVertical: 4,
-        marginTop: 2,
+        marginVertical: 3,
         padding: 16,
-        borderRadius: 12,
-        shadowColor: "#000", //
+        borderRadius: 16,
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.08,
         shadowRadius: 3.84,
-        elevation: 4,
+        elevation: 2,
     },
     alarmContainerWithSensor: {
         marginHorizontal: COMPACT ? 8 : 16,
         padding: COMPACT ? 12 : 16,
         flexDirection: "column",
-        // marginHorizontal: 16, // Mismo margen que alarmContainer
-        marginVertical: 4,    // Mismo margen que alarmContainer
-        marginTop: 2,         // Mismo margen que alarmContainer
-        //padding: 16,          // Mismo padding que alarmContainer
-        borderRadius: 12,     // Mismo radio que alarmContainer
+        marginVertical: 3,
+        borderRadius: 16,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.08,
         shadowRadius: 3.84,
-        elevation: 4,
-        minHeight: 40, // Altura mínima razonable
+        elevation: 2,
+        minHeight: 40,
     },
     container: {
         flex: 1,
@@ -1918,13 +1936,15 @@ const styles = StyleSheet.create({
         fontWeight: "600",
         color: "#fff",
     },
-    customHeader: {
-        height: 100,
+       customHeader: {
+        height: 120,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 15,
-        paddingTop: Platform.OS === 'ios' ? 50 : 25,
+        paddingTop: Platform.OS === 'ios' ? 50 : 44,
+        borderBottomLeftRadius: 24,
+        borderBottomRightRadius: 24,
         elevation: 4,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
@@ -1945,8 +1965,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
     },
     headerSubtitle: {
-        fontSize: 16,
-        color: "#fff",
+        fontSize: 15,
+        color: "rgba(255,255,255,0.95)",
         textAlign: "center",
         fontWeight: "500",
     },
@@ -2263,22 +2283,21 @@ const styles = StyleSheet.create({
     },
 
     topAlarmWrap: {
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         paddingTop: 8,
         paddingBottom: 2,
     },
     topAlarmCard: {
         backgroundColor: "#fff",
-        borderRadius: 14,
+        borderRadius: 16,
         overflow: "hidden",
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.12,
         shadowRadius: 12,
-        elevation: 6,
-
-        borderWidth: 2,
-        borderColor: "rgba(239,68,68,0.65)",
+        elevation: 3,
+        borderWidth: 1.5,
+        borderColor: "#EF4444",
     },
 
     topAlarmBar: {
@@ -2545,21 +2564,19 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
     },
     separatorLine: {
-        height: 1.5, // prueba 2 o 3
-        backgroundColor: "rgba(0,0,0,1)",
+        height: 1,
+        backgroundColor: "#CBD5E1",
         marginHorizontal: 16,
         marginTop: 8,
-        marginBottom: 8,
+        marginBottom: 0,
         borderRadius: 1,
     },
-
     soundSilencedBadge: {
         position: "absolute",
         right: 48,
         bottom: 10,
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
         backgroundColor: "#FDE68A",
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -2574,4 +2591,69 @@ const styles = StyleSheet.create({
         color: "#92400E",
     },
 
+    soundSilencedIcon: {
+        marginLeft: 4,
+    },
+    dataloggerBadge: {
+        width: 30,
+        height: 30,
+        borderRadius: 7,
+        backgroundColor: "#FDE68A",
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 10,
+    },
+    dataloggerText: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: "#92400E",
+    },
+
+    // Card alarma portal
+    portalHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+    },
+    portalIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: "rgba(255,255,255,0.2)",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    portalLabel: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: "#fff",
+        textTransform: "uppercase",
+        letterSpacing: 0.5,
+    },
+    portalTitle: { fontSize: 17, fontWeight: "700", color: "#fff" },
+    portalChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        backgroundColor: "rgba(255,255,255,0.18)",
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+    },
+    portalChipText: { fontSize: 12, fontWeight: "600", color: "#fff" },
+    portalBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14 },
+    portalDetail: { fontSize: 15, fontWeight: "600", color: "#0F172A" },
+    portalMetaRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+    portalMeta: { fontSize: 13, color: "#64748B" },
+    portalLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#FEF2F2",
+        paddingHorizontal: 14,
+        paddingVertical: 11,
+    },
+    portalLinkText: { fontSize: 14, fontWeight: "700", color: "#DC2626" },
 });

@@ -1,6 +1,6 @@
 /* SensorSymbol.tsx */
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getSensorIcon } from '@/utils/icons';
 import { getUnitString } from './units';
@@ -23,6 +23,16 @@ export const SensorSymbol = ({ type, unit }: { type: number; unit: number }) => 
             </View>
         );
     }
+    /* ─── Sensor de velocidad del viento (km/h) ─── */
+if (type === 7 && unit === 16) {
+    return (
+        <Image
+            source={require('../assets/images/pollo-blanco.png')}
+            style={styles.iconoVeleta}
+            resizeMode="contain"
+        />
+    );
+}
 
     return (
         <Ionicons name={getSensorIcon(type, unit)} size={20} color="#fff" style={styles.icon} />
@@ -47,4 +57,8 @@ const styles = StyleSheet.create({
         right: 0,
     },
     icon: { marginRight: 8 },
+    iconoVeleta: {
+        width: 32,
+        height: 32,
+    },
 });

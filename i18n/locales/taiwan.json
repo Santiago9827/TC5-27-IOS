@@ -128,7 +128,7 @@
     },
     "HomeScreen": {
         "cti": "CTI",
-        "control": "Control",
+        "control": "control",
         "Home": "首頁"
     },
     "CustomHeader": {

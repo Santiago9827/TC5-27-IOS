@@ -129,7 +129,7 @@
     },
     "HomeScreen": {
         "cti": "CTI",
-        "control": "Control",
+        "control": "control",
         "Home": "Strona główna"
     },
     "CustomHeader": {

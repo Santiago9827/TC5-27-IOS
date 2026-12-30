@@ -37,6 +37,7 @@ export interface ParamTC {
     passwordCorrection: boolean;
     raised: boolean;
     reason: number;
+    datalogger?: boolean;
 }
 
 //  INTERFAZ PARA SENSORES
